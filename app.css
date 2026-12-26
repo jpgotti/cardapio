@@ -1,7 +1,7 @@
 /* Medidas da base de design da casa: espaço em múltiplos de 4, margem 16, cartão com respiro 20 e canto 12, botão com canto 6,
-   botão principal de 52, alvo de 44 ou mais. Verde cheio só no botão principal e no que já foi feito. */
-:root{--bg:#f3f5f2;--paper:#fff;--ink:#1d2621;--muted:#55625a;--line:#d9e0db;--forte:#7f8d85;--accent:#2f6b4f;--flag:#8a4b00;--flagsoft:#fbf1dc;
-  --display:"Bricolage Grotesque","Avenir Next",sans-serif;--body:"Source Sans 3",-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+   botão principal de 52, alvo de 44 ou mais. Rosa cheio só no botão principal e no que já foi feito. */
+:root{--bg:#fdf3f6;--paper:#fff;--ink:#33202a;--muted:#735663;--line:#f2dbe3;--forte:#a97d8e;--accent:#b8386b;--flag:#8a4b00;--flagsoft:#fbf1dc;
+  --display:Montserrat,"Avenir Next",-apple-system,sans-serif;--body:Montserrat,"Avenir Next",-apple-system,sans-serif;color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:400 16px/24px var(--body);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -11,23 +11,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 ul{list-style:none}
 small{display:block;font-size:14px;line-height:20px;color:var(--muted);font-weight:400}
 main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
-h1{font:800 32px/36px var(--display);text-wrap:balance}
+h1{font:700 32px/36px var(--display);text-wrap:balance}
 h2{font:600 20px/28px var(--display);text-wrap:balance}
 .data{color:var(--muted);margin-top:4px}
-.nota{color:var(--muted);font-size:14px;line-height:20px;margin:32px 0 12px}
+.nota{color:var(--muted);font-size:14px;line-height:20px;margin:20px 0 12px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:12px}
 header+.card{margin-top:20px}
-/* água */
-.agua-topo{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.agua-num{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
-.agua-num b{color:var(--ink);font-size:20px}
-.barra{height:8px;border-radius:4px;background:var(--line);margin:12px 0 16px;overflow:hidden}
-.barra i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .2s}
-.agua-bot{display:grid;grid-template-columns:64px 1fr;gap:12px}
 .btn{min-height:52px;border-radius:6px;font-weight:600;text-align:center;padding:0 16px;background:var(--accent);color:#fff}
-.btn.vaz{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--forte)}
-.btn:disabled{opacity:.4}
-.agua-txt{color:var(--muted);font-size:14px;line-height:20px;margin-top:12px}
 /* comida: um grupo por escolha; nome à esquerda, peso à direita */
 .grupo{margin-top:16px}
 .grupo-topo,.trocar{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px}
@@ -45,7 +35,7 @@ header+.card{margin-top:20px}
 .op[aria-checked=true] .ponto{box-shadow:inset 0 0 0 6px var(--ink)}
 .op .nm{flex:1;min-width:0}.op[aria-checked=true] .nm{font-weight:600}
 .op .qt{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-/* o que tomar: contorno = falta, verde com visto = feito */
+/* o que tomar: contorno = falta, rosa com visto = feito */
 .tomar{margin-top:20px;border-top:1px solid var(--line)}
 .pil{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:12px 0;border-bottom:1px solid var(--line)}
 .pil b{display:block;font-weight:600}
@@ -53,6 +43,7 @@ header+.card{margin-top:20px}
 .bola{flex:none;width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--forte);display:grid;place-items:center;color:transparent}
 .pil[aria-pressed=true] .bola{background:var(--accent);box-shadow:none;color:#fff}
 .gole{color:var(--muted);margin-top:12px}h2+.gole{margin-top:4px}.tomar+.gole{margin-top:20px}
+.gole,.nota,small{text-wrap:balance}
 /* consulta */
 .sec{margin-top:32px}header+.sec{margin-top:20px}
 .def li{padding:16px 0;border-top:1px solid var(--line)}
@@ -62,7 +53,7 @@ header+.card{margin-top:20px}
 /* abas: só navegam */
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:4px 16px calc(4px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px}
 nav[hidden]{display:none}
-nav button{flex:1 1 auto;max-width:132px;min-height:48px;padding:0 8px;border-radius:6px;text-align:center;color:var(--muted)}
+nav button{flex:1 1 auto;max-width:132px;min-height:48px;padding:0 8px;border-radius:6px;text-align:center;font-size:14px;color:var(--muted)}
 nav button[aria-current=page]{color:var(--ink);font-weight:600;background:var(--bg)}
 /* entrada */
 .entrada input{width:100%;min-height:48px;font:inherit;border:1px solid var(--forte);border-radius:6px;padding:0 12px;margin:8px 0 24px;background:var(--paper);color:var(--ink)}

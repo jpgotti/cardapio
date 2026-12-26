@@ -13,11 +13,10 @@ function chaveDia(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).p
 function carregaDia() {
   const hoje = chaveDia(agora()); if (D && D.dia === hoje) return false;
   try { D = JSON.parse(guarda.le('cardapio-dia')); } catch (e) { D = null; }
-  if (!D || D.dia !== hoje) D = { dia: hoje, agua: 0, feito: {}, troca: {} };
+  if (!D || D.dia !== hoje) D = { dia: hoje, feito: {}, troca: {} };
   return true;
 }
 function salva() { guarda.poe('cardapio-dia', JSON.stringify(D)); }
-const mil = n => n.toLocaleString('pt-BR');
 
 function escolhida(m, g) {
   const id = D.troca[m.id + '.' + g.id] || (g.porDia && g.porDia[agora().getDay()]) || g.padrao;
@@ -49,13 +48,9 @@ function momento(m) {
   return h + '</section>';
 }
 function hoje() {
-  const a = C.agua, d = agora(), txt = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const d = agora(), txt = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
   const f = (C.fases || []).find(x => D.dia >= x.de && D.dia <= x.ate);
   return '<header><h1>' + esc(C.titulo) + '</h1><p class="data">' + txt[0].toUpperCase() + txt.slice(1) + '</p></header>' +
-    '<section class="card"><div class="agua-topo"><h2>Água</h2><span class="agua-num"><b>' + mil(D.agua) + '</b> de ' + mil(a.min) + ' a ' + mil(a.max) + ' ml</span></div>' +
-    '<div class="barra"><i style="width:' + Math.min(100, D.agua / a.min * 100) + '%"></i></div>' +
-    '<div class="agua-bot"><button class="btn vaz" data-agua="-1" aria-label="Tirar ' + a.passo + ' ml"' + (D.agua ? '' : ' disabled') + '>−</button><button class="btn" data-agua="1">+ ' + a.passo + ' ml</button></div>' +
-    '<p class="agua-txt">' + esc(a.texto) + '</p></section>' +
     '<p class="nota">' + esc(C.nota) + '</p>' + (f ? '<section class="card"><h2>' + esc(f.nome) + '</h2>' + linhas(f.linhas) + '</section>' : '') + C.momentos.map(momento).join('');
 }
 function consulta(p) {
@@ -84,8 +79,7 @@ document.addEventListener('click', e => {
   const d = b.dataset; let foco = null;
   if (carregaDia() && !d.aba) { desenha(); return; } // virou o dia com a tela aberta: mostra o dia novo antes de marcar
   if (d.aba) { vaiPara(d.aba); return; }
-  if (d.agua) { D.agua = Math.max(0, D.agua + d.agua * C.agua.passo); foco = '[data-agua="' + d.agua + '"]'; }
-  else if (d.feito) { D.feito[d.feito] = !D.feito[d.feito]; foco = '[data-feito="' + d.feito + '"]'; }
+  if (d.feito) { D.feito[d.feito] = !D.feito[d.feito]; foco = '[data-feito="' + d.feito + '"]'; }
   else if (d.abre) { aberto = aberto === d.abre ? null : d.abre; foco = '[data-abre="' + d.abre + '"]'; }
   else if (d.op) { const [k, o] = d.op.split('|'); D.troca[k] = o; aberto = null; foco = $('[data-abre="' + k + '"]') ? '[data-abre="' + k + '"]' : '[data-op="' + d.op + '"]'; }
   else return;
@@ -108,7 +102,7 @@ function entrada(msg) {
   $('form').onsubmit = e => { e.preventDefault(); const k = achaChave($('#k').value); k ? tenta(k) : entrada('Esse link está incompleto. Copie de novo a mensagem inteira.'); };
 }
 async function tenta(k) {
-  try { C = await abre(k); } catch (e) { return entrada(e.message === 'rede' || e instanceof TypeError ? 'Sem internet. Tente de novo daqui a pouco.' : 'Esse link não abre o cardápio. Peça o link de novo.'); }
+  try { C = await abre(k); if (C.icone) $('link[rel=apple-touch-icon]').href = C.icone; } catch (e) { return entrada(e.message === 'rede' || e instanceof TypeError ? 'Sem internet. Tente de novo daqui a pouco.' : 'Esse link não abre o cardápio. Peça o link de novo.'); }
   guarda.poe('cardapio-chave', k);
   if (achaChave(location.hash) !== k) history.replaceState(history.state, '', location.pathname + location.search + '#' + k); // o ícone da tela de início guarda o endereço inteiro
   aba = (history.state && history.state.aba) || 'hoje'; carregaDia(); desenha();

@@ -26,6 +26,8 @@ header+.card{margin-top:20px}
 .acao svg{transition:transform .15s}.trocar[aria-expanded=true] svg{transform:rotate(180deg)}
 .itens li{display:flex;justify-content:space-between;gap:16px;padding:4px 0}
 .itens span:last-child{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mac li{align-items:center;padding:12px 0;border-top:1px solid var(--line)}.mac li:last-child{padding-bottom:0}
+.mac{margin-top:16px}.total{margin-top:4px;color:var(--muted)}.total b{font-size:32px;line-height:40px;color:var(--ink);font-variant-numeric:tabular-nums}
 .par{display:flex;gap:8px;flex:none}
 .par-op{min-height:44px;padding:0 12px;border-radius:6px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
 .par-op[aria-checked=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 2px var(--ink)}

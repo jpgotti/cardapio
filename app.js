@@ -53,6 +53,32 @@ function hoje() {
   return '<header><h1>' + esc(C.titulo) + '</h1><p class="data">' + txt[0].toUpperCase() + txt.slice(1) + '</p></header>' +
     '<p class="nota">' + esc(C.nota) + '</p>' + (f ? '<section class="card"><h2>' + esc(f.nome) + '</h2>' + linhas(f.linhas) + '</section>' : '') + C.momentos.map(momento).join('');
 }
+/* soma o que está escolhido na tela Hoje; tabela por 100 g: kcal, proteína, carboidrato, gordura, fibra */
+const soma = ls => ls.reduce((t, l) => t.map((x, i) => x + C.alimentos[l.a][i] * l.g / 100), [0, 0, 0, 0, 0]);
+function comida(m) {
+  const gs = (m.grupos || []).map(g => [g, escolhida(m, g)]), some = new Set(gs.flatMap(x => x[1].esconde || []));
+  return (m.antes || []).concat(m.fixos || [], ...gs.filter(x => !some.has(x[0].id)).map(x => x[1].linhas));
+}
+const mil = n => Math.round(n).toLocaleString('pt-BR');
+function gasto() { // Mifflin-St Jeor, mulher
+  const g = C.gasto, n = g.nascimento.split('-'), h = D.dia.split('-'), idade = h[0] - n[0] - (h[1] + h[2] < n[1] + n[2] ? 1 : 0);
+  const basal = 10 * g.peso + 6.25 * g.altura - 5 * idade - 161;
+  return { idade, basal, total: basal * g.fator };
+}
+function macros() {
+  const f = (C.fases || []).find(x => D.dia >= x.de && D.dia <= x.ate), g = C.gasto, G = gasto();
+  const ref = C.momentos.map(m => [m.nome, comida(m)]).concat(f ? [['Acréscimo', f.linhas]] : []).filter(x => x[1].length).map(x => [x[0], soma(x[1])]);
+  const t = ref.reduce((a, r) => a.map((x, i) => x + r[1][i]), [0, 0, 0, 0, 0]), e = 4 * t[1] + 4 * t[2] + 9 * t[3] + 2 * t[4], pc = x => Math.round(x / e * 100) + '%';
+  const l = (n, q, s) => '<li><span>' + n + (s ? '<small>' + s + '</small>' : '') + '</span><span>' + q + '</span></li>';
+  const cartao = (tit, num, sub, ls, fim) => '<section class="card"><h2>' + tit + '</h2><p class="total"><b>' + num + '</b> kcal</p><p class="gole">' + sub + '</p><ul class="itens mac">' + ls + '</ul>' + (fim ? '<p class="gole">' + fim + '</p>' : '') + '</section>';
+  return '<header><h1>Macros</h1></header>' +
+    cartao('Cardápio de hoje', mil(t[0]), 'Muda conforme as trocas feitas em Hoje.',
+      l('Proteína', mil(t[1]) + ' g', pc(4 * t[1]) + ' das calorias, ' + (t[1] / g.peso).toFixed(1).replace('.', ',') + ' g por kg') + l('Carboidrato', mil(t[2]) + ' g', pc(4 * t[2]) + ' das calorias') + l('Gordura', mil(t[3]) + ' g', pc(9 * t[3]) + ' das calorias') + l('Fibra', mil(t[4]) + ' g')) +
+    '<section class="card"><h2>Por refeição</h2><ul class="itens mac">' + ref.map(r => l(esc(r[0]), mil(r[1][0]) + ' kcal', mil(r[1][1]) + ' g de proteína')).join('') + '</ul></section>' +
+    cartao('Gasto por dia', mil(Math.round((G.total + (f ? f.extra : 0)) / 10) * 10), 'Estimativa, com dia ativo.',
+      l('Basal', mil(G.basal) + ' kcal', 'O que o corpo gasta em repouso') + l('Atividade', '+ ' + mil(G.total - G.basal) + ' kcal', esc(g.atividade)) + (f ? l(esc(f.extraNome), '+ ' + f.extra + ' kcal') : ''),
+      'Conta feita com ' + g.peso + ' kg, ' + (g.altura / 100).toFixed(2).replace('.', ',') + ' m, ' + G.idade + ' anos e fator ' + String(g.fator).replace('.', ',') + '.');
+}
 function consulta(p) {
   const uma = p.secoes.length === 1; // aba de um assunto só: o título da tela é o do assunto
   return '<header><h1>' + esc(uma ? p.secoes[0].titulo : p.nome) + '</h1></header>' + p.secoes.map(s => s.alerta
@@ -70,7 +96,7 @@ function mostra(a) { aba = a; aberto = null; carregaDia(); desenha(); scrollTo(0
 addEventListener('popstate', e => { if (C) mostra((e.state && e.state.aba) || 'hoje'); });
 function desenha() {
   const p = C.abas.find(x => x.id === aba);
-  app.innerHTML = p ? consulta(p) : hoje();
+  app.innerHTML = aba === 'macros' ? macros() : p ? consulta(p) : hoje();
   nav.hidden = false;
   nav.innerHTML = [{ id: 'hoje', nome: 'Hoje' }].concat(C.abas).map(x => '<button data-aba="' + x.id + '"' + (x.id === aba ? ' aria-current="page"' : '') + '>' + esc(x.nome) + '</button>').join('');
 }

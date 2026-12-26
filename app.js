@@ -24,21 +24,28 @@ function escolhida(m, g) {
   return g.opcoes.find(o => o.id === id) || g.opcoes[0];
 }
 const linhas = ls => ls && ls.length ? '<ul class="itens">' + ls.map(l => '<li><span>' + esc(l.n) + '</span><span>' + esc(l.q) + '</span></li>').join('') + '</ul>' : '';
+const nomeia = t => t ? '<h3 class="grupo-nome">' + esc(t) + '</h3>' : '';
+const bloco = (nome, ls) => ls && ls.length ? '<div class="grupo">' + (nome ? '<div class="grupo-topo">' + nomeia(nome) + '</div>' : '') + linhas(ls) + '</div>' : '';
+/* 2 opções ficam à vista; 3 ou mais abrem no lugar, e a opção escolhida mostra o próprio peso */
 function grupo(m, g) {
-  const k = m.id + '.' + g.id, at = escolhida(m, g), ab = aberto === k;
-  let h = (at.linhas.length > 2 ? '<p class="prato">' + esc(at.nome) + '</p>' : '') + linhas(at.linhas) + '<button class="trocar" data-abre="' + k + '" aria-expanded="' + ab + '"><span>' + esc(g.rotulo) + '</span>' + SETA + '</button>';
-  if (ab) h += '<div class="menu" role="radiogroup" aria-label="' + esc(g.rotulo) + '">' + g.opcoes.map(o => {
-    const q = o.linhas.length <= 2 ? o.linhas.map(l => esc(l.q)).join(' + ') : '';
-    return '<button class="op" role="radio" aria-checked="' + (o === at) + '" data-op="' + k + '|' + o.id + '"><span class="nm">' + esc(o.nome) + '</span><span class="qt">' + q + '</span></button>';
-  }).join('') + '</div>';
-  return h;
+  const k = m.id + '.' + g.id, at = escolhida(m, g), nome = g.nome || at.nome;
+  if (g.opcoes.length === 2) return '<div class="grupo"><div class="grupo-topo">' + nomeia(nome) + '<div class="par" role="radiogroup" aria-label="' + esc(nome) + '">' +
+    g.opcoes.map(o => '<button class="par-op" role="radio" aria-checked="' + (o === at) + '" data-op="' + k + '|' + o.id + '">' + esc(o.curto) + '</button>').join('') + '</div></div>' + linhas(at.linhas) + '</div>';
+  const ab = aberto === k;
+  return '<div class="grupo"><button class="trocar" data-abre="' + k + '" aria-expanded="' + ab + '"><span class="grupo-nome">' + esc(nome) + '</span><span class="acao">' + (ab ? 'Fechar' : 'Trocar') + SETA + '</span></button>' +
+    (ab ? '<div class="menu" role="radiogroup" aria-label="' + esc(nome) + '">' + g.opcoes.map(o => {
+      const prato = !g.nome, q = prato ? '' : o.linhas.map(l => esc(l.q)).join(' + ');
+      return '<button class="op" role="radio" aria-checked="' + (o === at) + '" data-op="' + k + '|' + o.id + '"><span class="ponto"></span><span class="nm">' + esc(o.nome) +
+        (prato ? '<small>' + esc(o.linhas.map((l, i) => i ? l.n[0].toLowerCase() + l.n.slice(1) : l.n).join(', ')) + '</small>' : '') + '</span>' + (q ? '<span class="qt">' + q + '</span>' : '') + '</button>';
+    }).join('') + '</div>' : linhas(at.linhas)) + '</div>';
 }
 function momento(m) {
   const gs = m.grupos || [], some = new Set(gs.flatMap(g => escolhida(m, g).esconde || []));
-  let h = '<section class="card"><h2>' + esc(m.nome) + '</h2>' + linhas(m.antes) + gs.filter(g => !some.has(g.id)).map(g => grupo(m, g)).join('') + linhas(m.fixos);
-  if (m.tomar) h += '<div class="tomar">' + m.tomar.map(t => '<button class="pil" data-feito="' + t.id + '" aria-pressed="' + !!D.feito[t.id] + '"><span class="bola">' + VISTO + '</span><span><b>' + esc(t.n) + '</b><small>' + esc(t.q) + '</small></span></button>').join('') + '</div>';
+  let h = '<section class="card"><h2>' + esc(m.nome) + '</h2>' + (m.inicio ? '<p class="gole">' + esc(m.inicio) + '</p>' : '') +
+    bloco(m.antesNome, m.antes) + gs.filter(g => !some.has(g.id)).map(g => grupo(m, g)).join('') + bloco(m.fixosNome, m.fixos);
   if (m.agua) h += '<p class="gole">' + esc(m.agua) + '</p>';
-  if (m.obs) h += '<p class="obs">' + esc(m.obs) + '</p>';
+  if (m.tomar) h += '<div class="tomar">' + m.tomar.map(t => '<button class="pil" data-feito="' + t.id + '" aria-pressed="' + !!D.feito[t.id] + '"><span class="bola">' + VISTO + '</span><span><b>' + esc(t.n) + '</b><small>' + esc(t.q) + '</small></span></button>').join('') + '</div>';
+  if (m.obs) h += '<p class="gole">' + esc(m.obs) + '</p>';
   return h + '</section>';
 }
 function hoje() {
@@ -52,10 +59,20 @@ function hoje() {
     '<p class="nota">' + esc(C.nota) + '</p>' + (f ? '<section class="card"><h2>' + esc(f.nome) + '</h2>' + linhas(f.linhas) + '</section>' : '') + C.momentos.map(momento).join('');
 }
 function consulta(p) {
-  return '<header><h1>' + esc(p.nome) + '</h1></header>' + p.secoes.map((s, i) => s.alerta
-    ? '<section class="card alerta sec"><h2>' + esc(s.titulo) + '</h2><p>' + esc(s.texto) + '</p></section>'
-    : '<section class="sec"><h2>' + esc(s.titulo) + '</h2><div class="card"><ul class="def">' + s.itens.map(x => '<li><h3>' + esc(x[0]) + '</h3><p>' + esc(x[1]) + '</p></li>').join('') + '</ul></div></section>').join('');
+  const uma = p.secoes.length === 1; // aba de um assunto só: o título da tela é o do assunto
+  return '<header><h1>' + esc(uma ? p.secoes[0].titulo : p.nome) + '</h1></header>' + p.secoes.map(s => s.alerta
+    ? '<section class="card alerta"><h2>' + esc(s.titulo) + '</h2><p>' + esc(s.texto) + '</p></section>'
+    : '<section class="sec">' + (uma ? '' : '<h2>' + esc(s.titulo) + '</h2>') + '<div class="card"><ul class="def">' + s.itens.map(x => '<li><h3>' + esc(x[0]) + '</h3><p>' + esc(x[1]) + '</p></li>').join('') + '</ul></div></section>').join('');
 }
+/* o voltar do celular sai da aba de consulta para Hoje, antes de sair do app */
+function vaiPara(a) {
+  if (a === aba) { scrollTo({ top: 0 }); return; }
+  if (a === 'hoje') { history.back(); return; }
+  if (aba === 'hoje') history.pushState({ aba: a }, ''); else history.replaceState({ aba: a }, '');
+  mostra(a);
+}
+function mostra(a) { aba = a; aberto = null; carregaDia(); desenha(); scrollTo(0, 0); }
+addEventListener('popstate', e => { if (C) mostra((e.state && e.state.aba) || 'hoje'); });
 function desenha() {
   const p = C.abas.find(x => x.id === aba);
   app.innerHTML = p ? consulta(p) : hoje();
@@ -66,11 +83,11 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !C) return;
   const d = b.dataset; let foco = null;
   if (carregaDia() && !d.aba) { desenha(); return; } // virou o dia com a tela aberta: mostra o dia novo antes de marcar
-  if (d.aba) { aba = d.aba; aberto = null; desenha(); scrollTo(0, 0); return; }
+  if (d.aba) { vaiPara(d.aba); return; }
   if (d.agua) { D.agua = Math.max(0, D.agua + d.agua * C.agua.passo); foco = '[data-agua="' + d.agua + '"]'; }
   else if (d.feito) { D.feito[d.feito] = !D.feito[d.feito]; foco = '[data-feito="' + d.feito + '"]'; }
   else if (d.abre) { aberto = aberto === d.abre ? null : d.abre; foco = '[data-abre="' + d.abre + '"]'; }
-  else if (d.op) { const [k, o] = d.op.split('|'); D.troca[k] = o; aberto = null; foco = '[data-abre="' + k + '"]'; }
+  else if (d.op) { const [k, o] = d.op.split('|'); D.troca[k] = o; aberto = null; foco = $('[data-abre="' + k + '"]') ? '[data-abre="' + k + '"]' : '[data-op="' + d.op + '"]'; }
   else return;
   salva(); desenha(); const el = foco && $(foco); if (el) el.focus({ preventScroll: true });
 });
@@ -93,8 +110,8 @@ function entrada(msg) {
 async function tenta(k) {
   try { C = await abre(k); } catch (e) { return entrada(e.message === 'rede' || e instanceof TypeError ? 'Sem internet. Tente de novo daqui a pouco.' : 'Esse link não abre o cardápio. Peça o link de novo.'); }
   guarda.poe('cardapio-chave', k);
-  if (achaChave(location.hash) !== k) history.replaceState(null, '', location.pathname + location.search + '#' + k); // o ícone da tela de início guarda o endereço inteiro
-  carregaDia(); desenha();
+  if (achaChave(location.hash) !== k) history.replaceState(history.state, '', location.pathname + location.search + '#' + k); // o ícone da tela de início guarda o endereço inteiro
+  aba = (history.state && history.state.aba) || 'hoje'; carregaDia(); desenha();
 }
 const k0 = achaChave(location.hash) || achaChave(guarda.le('cardapio-chave'));
 k0 ? tenta(k0) : entrada('');

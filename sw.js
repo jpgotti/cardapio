@@ -1,5 +1,5 @@
 /* Funciona sem internet: rede primeiro, cópia guardada se não houver rede. Trocar VERSAO a cada publicação. */
-const VERSAO = 'cardapio-v1';
+const VERSAO = 'cardapio-v2';
 const BASE = ['./', 'index.html', 'app.css', 'app.js', 'dados.bin', 'icone-180.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cardapio-') && k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim())));

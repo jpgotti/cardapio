@@ -22,21 +22,28 @@ function escolhida(m, g) {
   const id = D.troca[m.id + '.' + g.id] || (g.porDia && g.porDia[agora().getDay()]) || g.padrao;
   return g.opcoes.find(o => o.id === id) || g.opcoes[0];
 }
+const CORACAO = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21C5 15.5 2 12.300 2 8.500A5.300 5.300 0 0 1 12 6a5.300 5.300 0 0 1 10 2.500C22 12.300 19 15.500 12 21z"/></svg>';
 const linhas = ls => ls && ls.length ? '<ul class="itens">' + ls.map(l => '<li><span>' + esc(l.n) + '</span><span>' + esc(l.q) + '</span></li>').join('') + '</ul>' : '';
-const nomeia = t => t ? '<h3 class="grupo-nome">' + esc(t) + '</h3>' : '';
-const bloco = (nome, ls) => ls && ls.length ? '<div class="grupo">' + (nome ? '<div class="grupo-topo">' + nomeia(nome) + '</div>' : '') + linhas(ls) + '</div>' : '';
-/* 2 opções ficam à vista; 3 ou mais abrem no lugar, e a opção escolhida mostra o próprio peso */
+const rotulo = t => t ? '<h3 class="rotulo">' + esc(t) + '</h3>' : '';
+const bloco = (nome, ls) => ls && ls.length ? '<div class="grupo">' + rotulo(nome) + linhas(ls) + '</div>' : '';
+/* toda escolha é a mesma peça: caixa com o que está escolhido; tocar abre as opções dentro dela.
+   Escolha de um alimento só mostra o peso na própria caixa; prato com vários mostra a lista embaixo. */
 function grupo(m, g) {
-  const k = m.id + '.' + g.id, at = escolhida(m, g), nome = g.nome || at.nome;
-  if (g.opcoes.length === 2) return '<div class="grupo"><div class="grupo-topo">' + nomeia(nome) + '<div class="par" role="radiogroup" aria-label="' + esc(nome) + '">' +
-    g.opcoes.map(o => '<button class="par-op" role="radio" aria-checked="' + (o === at) + '" data-op="' + k + '|' + o.id + '">' + esc(o.curto) + '</button>').join('') + '</div></div>' + linhas(at.linhas) + '</div>';
-  const ab = aberto === k;
-  return '<div class="grupo"><button class="trocar" data-abre="' + k + '" aria-expanded="' + ab + '"><span class="grupo-nome">' + esc(nome) + '</span><span class="acao">' + (ab ? 'Fechar' : 'Trocar') + SETA + '</span></button>' +
-    (ab ? '<div class="menu" role="radiogroup" aria-label="' + esc(nome) + '">' + g.opcoes.map(o => {
-      const prato = !g.nome, q = prato ? '' : o.linhas.map(l => esc(l.q)).join(' + ');
-      return '<button class="op" role="radio" aria-checked="' + (o === at) + '" data-op="' + k + '|' + o.id + '"><span class="ponto"></span><span class="nm">' + esc(o.nome) +
-        (prato ? '<small>' + esc(o.linhas.map((l, i) => i ? l.n[0].toLowerCase() + l.n.slice(1) : l.n).join(', ')) + '</small>' : '') + '</span>' + (q ? '<span class="qt">' + q + '</span>' : '') + '</button>';
-    }).join('') + '</div>' : linhas(at.linhas)) + '</div>';
+  const k = m.id + '.' + g.id, at = escolhida(m, g), ab = aberto === k, um = at.linhas.length === 1;
+  const det = o => g.nome ? o.linhas.map(l => l.q).join(' + ') : o.linhas.map((l, i) => i ? l.n[0].toLowerCase() + l.n.slice(1) : l.n).join(', ');
+  return '<div class="grupo">' + rotulo(g.nome) + '<div class="escolha">' +
+    '<button class="trocar" data-abre="' + k + '" aria-expanded="' + ab + '"><span class="nm"><b>' + esc(ab ? 'Escolha uma opção' : at.nome) + '</b>' + (um && !ab ? '<span class="peso">' + esc(at.linhas[0].q) + '</span>' : '') + '</span><span class="acao">' + (ab ? 'Fechar' : 'Trocar') + SETA + '</span></button>' +
+    (ab ? '<div class="menu" role="radiogroup" aria-label="' + esc(g.nome || m.nome) + '">' + g.opcoes.map(o => '<button class="op" role="radio" aria-checked="' + (o === at) + '" data-op="' + k + '|' + o.id + '"><span class="ponto"></span><span class="nm">' + esc(o.nome) + '<small>' + esc(det(o)) + '</small></span></button>').join('') + '</div>' : '') +
+    '</div>' + (ab || um ? '' : linhas(at.linhas)) + '</div>';
+}
+/* cartão do topo: quanto já passou, quanto falta e as linhas da semana, tudo vindo do conteúdo */
+function topo() {
+  const t = C.topo; if (!t) return '';
+  const dia = x => Date.UTC(...x.split('-').map((n, i) => i === 1 ? n - 1 : +n)) / 864e5, conta = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+  const sem = d => [d >= 7 ? conta(Math.floor(d / 7), 'semana', 'semanas') : '', d % 7 ? conta(d % 7, 'dia', 'dias') : ''].filter(Boolean).join(' e ');
+  const foi = dia(D.dia) - dia(t.inicio), falta = dia(t.fim) - dia(D.dia), w = t.semanas[Math.floor(foi / 7)]; if (!w) return '';
+  const l = [...w, [t.falta, falta > 0 ? sem(falta) : t.chegou], [t.data, new Date(t.fim + 'T12:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })]];
+  return '<section class="card topo"><h2>' + CORACAO + sem(foi) + '</h2><div class="barra"><i style="width:' + Math.min(100, foi / (foi + falta) * 100) + '%"></i></div>' + linhas(l.map(x => ({ n: x[0], q: x[1] }))) + '</section>';
 }
 function momento(m) {
   const gs = m.grupos || [], some = new Set(gs.flatMap(g => escolhida(m, g).esconde || []));
@@ -51,7 +58,7 @@ function hoje() {
   const d = agora(), txt = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
   const f = (C.fases || []).find(x => D.dia >= x.de && D.dia <= x.ate);
   return '<header><h1>' + esc(C.titulo) + '</h1><p class="data">' + txt[0].toUpperCase() + txt.slice(1) + '</p></header>' +
-    '<p class="nota">' + esc(C.nota) + '</p>' + (f ? '<section class="card"><h2>' + esc(f.nome) + '</h2>' + linhas(f.linhas) + '</section>' : '') + C.momentos.map(momento).join('');
+    topo() + '<p class="nota">' + esc(C.nota) + '</p>' + (f ? '<section class="card"><h2>' + esc(f.nome) + '</h2>' + linhas(f.linhas) + '</section>' : '') + C.momentos.map(momento).join('');
 }
 /* soma o que está escolhido na tela Hoje; tabela por 100 g: kcal, proteína, carboidrato, gordura, fibra */
 const soma = ls => ls.reduce((t, l) => t.map((x, i) => x + C.alimentos[l.a][i] * l.g / 100), [0, 0, 0, 0, 0]);
@@ -107,7 +114,7 @@ document.addEventListener('click', e => {
   if (d.aba) { vaiPara(d.aba); return; }
   if (d.feito) { D.feito[d.feito] = !D.feito[d.feito]; foco = '[data-feito="' + d.feito + '"]'; }
   else if (d.abre) { aberto = aberto === d.abre ? null : d.abre; foco = '[data-abre="' + d.abre + '"]'; }
-  else if (d.op) { const [k, o] = d.op.split('|'); D.troca[k] = o; aberto = null; foco = $('[data-abre="' + k + '"]') ? '[data-abre="' + k + '"]' : '[data-op="' + d.op + '"]'; }
+  else if (d.op) { const [k, o] = d.op.split('|'); D.troca[k] = o; aberto = null; foco = '[data-abre="' + k + '"]'; }
   else return;
   salva(); desenha(); const el = foco && $(foco); if (el) el.focus({ preventScroll: true });
 });

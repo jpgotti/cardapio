@@ -1,5 +1,5 @@
 /* Funciona sem internet e com sinal fraco: tenta a rede; se ela não responder em 1,5 s, abre a cópia guardada. Trocar VERSAO a cada publicação. */
-const VERSAO = 'cardapio-v7', ESPERA = 1500;
+const VERSAO = 'cardapio-v8', ESPERA = 1500;
 const BASE = ['./', 'index.html', 'app.css', 'app.js', 'dados.bin', 'icone-180.png'];
 let lentaAte = 0; // rede lenta numa peça vale para as seguintes: a espera não se soma
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));

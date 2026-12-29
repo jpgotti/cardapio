@@ -47,7 +47,7 @@ function topo() {
 }
 function momento(m) {
   const gs = m.grupos || [], some = new Set(gs.flatMap(g => escolhida(m, g).esconde || []));
-  let h = '<section class="card"><h2>' + esc(m.nome) + '</h2>' + (m.inicio ? '<p class="gole">' + esc(m.inicio) + '</p>' : '') +
+  let h = '<section class="card"><h2 class="ref">' + esc(m.nome) + preco(comida(m)) + '</h2>' + (m.inicio ? '<p class="gole">' + esc(m.inicio) + '</p>' : '') +
     bloco(m.antesNome, m.antes) + gs.filter(g => !some.has(g.id)).map(g => grupo(m, g)).join('') + bloco(m.fixosNome, m.fixos);
   if (m.agua) h += '<p class="gole">' + esc(m.agua) + '</p>';
   if (m.tomar) h += '<div class="tomar">' + m.tomar.map(t => '<button class="pil" data-feito="' + t.id + '" aria-pressed="' + !!D.feito[t.id] + '"><span class="bola">' + VISTO + '</span><span><b>' + esc(t.n) + '</b><small>' + esc(t.q) + '</small></span></button>').join('') + '</div>';
@@ -58,10 +58,12 @@ function hoje() {
   const d = agora(), txt = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
   const f = (C.fases || []).find(x => D.dia >= x.de && D.dia <= x.ate);
   return '<header><h1>' + esc(C.titulo) + '</h1><p class="data">' + txt[0].toUpperCase() + txt.slice(1) + '</p></header>' +
-    topo() + '<p class="nota">' + esc(C.nota) + '</p>' + (f ? '<section class="card"><h2>' + esc(f.nome) + '</h2>' + linhas(f.linhas) + '</section>' : '') + C.momentos.map(momento).join('');
+    topo() + '<p class="nota">' + esc(C.nota) + '</p>' + (f ? '<section class="card"><h2 class="ref">' + esc(f.nome) + preco(f.linhas) + '</h2>' + linhas(f.linhas) + '</section>' : '') + C.momentos.map(momento).join('');
 }
-/* soma o que está escolhido na tela Hoje; tabela por 100 g: kcal, proteína, carboidrato, gordura, fibra */
-const soma = ls => ls.reduce((t, l) => t.map((x, i) => x + C.alimentos[l.a][i] * l.g / 100), [0, 0, 0, 0, 0]);
+/* soma o que está escolhido na tela Hoje; tabela por 100 g: kcal, proteína, carboidrato, gordura, fibra e custo */
+const soma = ls => ls.reduce((t, l) => t.map((x, i) => x + C.alimentos[l.a][i] * l.g / 100), [0, 0, 0, 0, 0, 0]);
+const cent = ls => Math.round(soma(ls)[5] * 100), reais = c => 'R$ ' + (c / 100).toFixed(2).replace('.', ',');
+const preco = ls => ls.length ? '<span>' + reais(cent(ls)) + '</span>' : '';
 function comida(m) {
   const gs = (m.grupos || []).map(g => [g, escolhida(m, g)]), some = new Set(gs.flatMap(x => x[1].esconde || []));
   return (m.antes || []).concat(m.fixos || [], ...gs.filter(x => !some.has(x[0].id)).map(x => x[1].linhas));
@@ -74,14 +76,14 @@ function gasto() { // Mifflin-St Jeor, mulher
 }
 function macros() {
   const f = (C.fases || []).find(x => D.dia >= x.de && D.dia <= x.ate), g = C.gasto, G = gasto();
-  const ref = C.momentos.map(m => [m.nome, comida(m)]).concat(f ? [['Acréscimo', f.linhas]] : []).filter(x => x[1].length).map(x => [x[0], soma(x[1])]);
-  const t = ref.reduce((a, r) => a.map((x, i) => x + r[1][i]), [0, 0, 0, 0, 0]), e = 4 * t[1] + 4 * t[2] + 9 * t[3] + 2 * t[4], pc = x => Math.round(x / e * 100) + '%';
+  const ref = C.momentos.map(m => [m.nome, comida(m)]).concat(f ? [['Acréscimo', f.linhas]] : []).filter(x => x[1].length).map(x => [x[0], soma(x[1]), cent(x[1])]);
+  const t = ref.reduce((a, r) => a.map((x, i) => x + r[1][i]), [0, 0, 0, 0, 0, 0]), e = 4 * t[1] + 4 * t[2] + 9 * t[3] + 2 * t[4], pc = x => Math.round(x / e * 100) + '%';
   const l = (n, q, s) => '<li><span>' + n + (s ? '<small>' + s + '</small>' : '') + '</span><span>' + q + '</span></li>';
   const cartao = (tit, num, sub, ls, fim) => '<section class="card"><h2>' + tit + '</h2><p class="total"><b>' + num + '</b> kcal</p><p class="gole">' + sub + '</p><ul class="itens mac">' + ls + '</ul>' + (fim ? '<p class="gole">' + fim + '</p>' : '') + '</section>';
   return '<header><h1>Macros</h1></header>' +
     cartao('Cardápio de hoje', mil(t[0]), 'Muda conforme as trocas feitas em Hoje.',
-      l('Proteína', mil(t[1]) + ' g', pc(4 * t[1]) + ' das calorias, ' + (t[1] / g.peso).toFixed(1).replace('.', ',') + ' g por kg') + l('Carboidrato', mil(t[2]) + ' g', pc(4 * t[2]) + ' das calorias') + l('Gordura', mil(t[3]) + ' g', pc(9 * t[3]) + ' das calorias') + l('Fibra', mil(t[4]) + ' g')) +
-    '<section class="card"><h2>Por refeição</h2><ul class="itens mac">' + ref.map(r => l(esc(r[0]), mil(r[1][0]) + ' kcal', mil(r[1][1]) + ' g de proteína')).join('') + '</ul></section>' +
+      l('Proteína', mil(t[1]) + ' g', pc(4 * t[1]) + ' das calorias, ' + (t[1] / g.peso).toFixed(1).replace('.', ',') + ' g por kg') + l('Carboidrato', mil(t[2]) + ' g', pc(4 * t[2]) + ' das calorias') + l('Gordura', mil(t[3]) + ' g', pc(9 * t[3]) + ' das calorias') + l('Fibra', mil(t[4]) + ' g') + l('Custo', reais(ref.reduce((a, r) => a + r[2], 0)), 'Estimativa, sem os suplementos')) +
+    '<section class="card"><h2>Por refeição</h2><ul class="itens mac">' + ref.map(r => l(esc(r[0]), mil(r[1][0]) + ' kcal', mil(r[1][1]) + ' g de proteína, ' + reais(r[2]))).join('') + '</ul></section>' +
     cartao('Gasto por dia', mil(Math.round((G.total + (f ? f.extra : 0)) / 10) * 10), 'Estimativa, com dia ativo.',
       l('Basal', mil(G.basal) + ' kcal', 'O que o corpo gasta em repouso') + l('Atividade', '+ ' + mil(G.total - G.basal) + ' kcal', esc(g.atividade)) + (f ? l(esc(f.extraNome), '+ ' + f.extra + ' kcal') : ''),
       'Conta feita com ' + g.peso + ' kg, ' + (g.altura / 100).toFixed(2).replace('.', ',') + ' m, ' + G.idade + ' anos e fator ' + String(g.fator).replace('.', ',') + '.');
